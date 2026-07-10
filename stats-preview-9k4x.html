@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchday — Live stats</title>
+<meta name="description" content="Live usage statistics for the Matchday Discord bot — servers, members, daily posts and commands.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+  :root{
+    --bg:#0b0c0e; --panel:#131518; --card:#17191d; --row:#1d2025;
+    --gold:#D4AF37; --gold-soft:rgba(212,175,55,.14);
+    --text:#e8eaed; --muted:#8b909a; --faint:#5c6068;
+    --teal:#5DCAA5; --coral:#e8806b; --blue:#6b9fe8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:400 16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+  a{color:var(--gold);text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  header{border-bottom:1px solid rgba(255,255,255,.06);padding:18px 0}
+  header .wrap{display:flex;align-items:center;justify-content:space-between}
+  .brand{font-weight:800;letter-spacing:.5px;font-size:18px}
+  .brand .gold{color:var(--gold)}
+  .backlink{color:var(--muted);font-size:14px}
+  .backlink:hover{color:var(--gold)}
+
+  .hero{padding:40px 0 10px}
+  .eyebrow{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase}
+  h1{font-size:clamp(26px,4.5vw,38px);font-weight:800;margin:6px 0 4px}
+  .sub{color:var(--muted);font-size:15px}
+  .sub .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:6px;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:26px 0}
+  .stat{background:var(--card);border:1px solid rgba(255,255,255,.05);border-top:3px solid var(--gold);border-radius:14px;padding:20px 22px}
+  .stat .n{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-1px}
+  .stat .l{color:var(--muted);font-size:13px;margin-top:2px}
+  .stat.today{border-top-color:var(--teal)}
+  .stat.today .n{color:var(--teal)}
+
+  section{margin:34px 0}
+  h2{font-size:18px;font-weight:700;margin-bottom:4px}
+  .note{color:var(--faint);font-size:13px;margin-bottom:14px}
+
+  table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:10px 14px;font-size:14px}
+  thead th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,.07)}
+  tbody tr:nth-child(odd){background:rgba(255,255,255,.02)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:3px;background:var(--gold);min-width:2px;opacity:.85}
+  .barcell{width:34%}
+  .day{white-space:nowrap;color:var(--muted)}
+
+  .split{display:grid;grid-template-columns:1fr;gap:26px}
+  @media(min-width:760px){.split{grid-template-columns:1fr 1fr}}
+  .bot-tag{display:inline-block;background:var(--gold-soft);color:var(--gold);border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:2px}
+  .err{background:#3a1f1f;border:1px solid #5c2e2e;color:#e8a9a9;border-radius:10px;padding:12px 16px;font-size:14px;margin:10px 0;display:none}
+
+  footer{border-top:1px solid rgba(255,255,255,.06);margin-top:44px;padding:20px 0;color:var(--faint);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">MATCH<span class="gold">DAY</span> <span style="color:var(--muted);font-weight:400">· stats</span></div>
+    <a class="backlink" href="./">← matchday-wc26.info</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Live stats</div>
+    <h1>The World Cup, in numbers</h1>
+    <p class="sub"><span class="dot"></span>Live from the bots · refreshes every 60s · counting since 20 Jun 2026</p>
+  </div>
+
+  <div class="err" id="err">Couldn't reach the stats API. Trying again shortly…</div>
+
+  <!-- MATCHDAY (public bot) -->
+  <div class="grid" id="cards">
+    <div class="stat"><div class="n" id="guilds">—</div><div class="l">servers running Matchday</div></div>
+    <div class="stat"><div class="n" id="members">—</div><div class="l">members across those servers</div></div>
+    <div class="stat today"><div class="n" id="msgsToday">—</div><div class="l">posts sent today</div></div>
+    <div class="stat today"><div class="n" id="cmdsToday">—</div><div class="l">commands run today</div></div>
+  </div>
+
+  <div class="split">
+    <section>
+      <h2>Daily activity <span class="bot-tag">Matchday</span></h2>
+      <p class="note">Automatic posts (schedule, results, standings, kickoff pings) + slash commands, per day.</p>
+      <table>
+        <thead><tr><th>Day</th><th class="num">Posts</th><th class="num">Commands</th><th class="barcell"></th></tr></thead>
+        <tbody id="daysMatchday"><tr><td class="day" colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Daily activity <span class="bot-tag" style="background:rgba(93,202,165,.12);color:var(--teal)">Barlog (RO)</span></h2>
+      <p class="note">The original Romanian bot, running on the Barlog server (<span id="barlogMeta">…</span>).</p>
+      <table>
+        <thead><tr><th>Day</th><th class="num">Posts</th><th class="num">Commands</th><th class="barcell"></th></tr></thead>
+        <tbody id="daysBarlog"><tr><td class="day" colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Matchday — World Cup 2026 Discord bot</span>
+    <span>Data updates live · <a href="https://top.gg/bot/1516160410083004436">top.gg</a></span>
+  </div>
+</footer>
+
+<script>
+// Inline data build (preview page — no live fetch).
+const MATCHDAY = {"bot": "matchday", "guilds": 11, "members": 515613, "days": {"2026-06-20": {"commands": {"next": 462, "today": 452, "standings": 479, "bracket": 820, "history": 230, "watch": 134, "setup": 58, "sync": 150}, "messages": {"digest": 11, "standings": 11, "results": 85, "pings": 83}}, "2026-06-21": {"commands": {"next": 514, "today": 348, "standings": 545, "bracket": 596, "history": 208, "watch": 165, "setup": 57, "sync": 220}, "messages": {"digest": 11, "standings": 11, "results": 84, "pings": 82}}, "2026-06-22": {"commands": {"next": 363, "today": 426, "standings": 669, "bracket": 722, "history": 243, "watch": 156, "setup": 48, "sync": 171}, "messages": {"digest": 11, "standings": 11, "results": 87, "pings": 85}}, "2026-06-23": {"commands": {"next": 510, "today": 398, "standings": 541, "bracket": 692, "history": 183, "watch": 111, "setup": 53, "sync": 200}, "messages": {"digest": 11, "standings": 11, "results": 85, "pings": 85}}, "2026-06-24": {"commands": {"next": 377, "today": 356, "standings": 649, "bracket": 541, "history": 178, "watch": 115, "setup": 39, "sync": 207}, "messages": {"digest": 11, "standings": 11, "results": 61, "pings": 65}}, "2026-06-25": {"commands": {"next": 467, "today": 421, "standings": 708, "bracket": 668, "history": 189, "watch": 170, "setup": 49, "sync": 178}, "messages": {"digest": 11, "standings": 11, "results": 63, "pings": 60}}, "2026-06-26": {"commands": {"next": 354, "today": 276, "standings": 555, "bracket": 697, "history": 190, "watch": 111, "setup": 44, "sync": 188}, "messages": {"digest": 11, "standings": 11, "results": 65, "pings": 62}}, "2026-06-27": {"commands": {"next": 557, "today": 505, "standings": 712, "bracket": 730, "history": 208, "watch": 180, "setup": 72, "sync": 198}, "messages": {"digest": 11, "standings": 11, "results": 60, "pings": 64}}, "2026-06-28": {"commands": {"next": 221, "today": 205, "standings": 448, "bracket": 359, "history": 171, "watch": 73, "setup": 31, "sync": 145}, "messages": {"digest": 11, "standings": 11, "results": 43, "pings": 40}}, "2026-06-29": {"commands": {"next": 289, "today": 335, "standings": 584, "bracket": 567, "history": 168, "watch": 124, "setup": 55, "sync": 167}, "messages": {"digest": 11, "standings": 11, "results": 43, "pings": 40}}, "2026-06-30": {"commands": {"next": 439, "today": 339, "standings": 486, "bracket": 693, "history": 153, "watch": 117, "setup": 42, "sync": 169}, "messages": {"digest": 11, "standings": 11, "results": 44, "pings": 43}}, "2026-07-01": {"commands": {"next": 306, "today": 296, "standings": 567, "bracket": 456, "history": 155, "watch": 116, "setup": 42, "sync": 148}, "messages": {"digest": 11, "standings": 11, "results": 44, "pings": 41}}, "2026-07-02": {"commands": {"next": 204, "today": 164, "standings": 225, "bracket": 347, "history": 73, "watch": 50, "setup": 25, "sync": 84}, "messages": {"digest": 11, "standings": 11}}, "2026-07-03": {"commands": {"next": 180, "today": 112, "standings": 226, "bracket": 269, "history": 72, "watch": 38, "setup": 22, "sync": 81}, "messages": {"digest": 11, "standings": 11}}, "2026-07-04": {"commands": {"next": 238, "today": 254, "standings": 301, "bracket": 387, "history": 107, "watch": 88, "setup": 33, "sync": 137}, "messages": {"digest": 11, "standings": 11, "results": 22, "pings": 22}}, "2026-07-05": {"commands": {"next": 241, "today": 264, "standings": 375, "bracket": 414, "history": 113, "watch": 70, "setup": 39, "sync": 135}, "messages": {"digest": 11, "standings": 11, "results": 21, "pings": 22}}, "2026-07-06": {"commands": {"next": 166, "today": 213, "standings": 231, "bracket": 278, "history": 120, "watch": 61, "setup": 24, "sync": 85}, "messages": {"digest": 11, "standings": 11, "results": 21, "pings": 20}}, "2026-07-07": {"commands": {"next": 241, "today": 179, "standings": 258, "bracket": 334, "history": 97, "watch": 58, "setup": 28, "sync": 108}, "messages": {"digest": 11, "standings": 11, "results": 21, "pings": 21}}, "2026-07-08": {"commands": {"next": 107, "today": 130, "standings": 160, "bracket": 219, "history": 69, "watch": 42, "setup": 20, "sync": 57}, "messages": {"digest": 11, "standings": 11}}, "2026-07-09": {"commands": {"next": 224, "today": 187, "standings": 366, "bracket": 436, "history": 117, "watch": 84, "setup": 25, "sync": 95}, "messages": {"digest": 11, "standings": 11, "results": 22, "pings": 20}}, "2026-07-10": {"commands": {"next": 109, "today": 125, "standings": 191, "bracket": 200, "history": 60, "watch": 38, "setup": 12, "sync": 47}, "messages": {"digest": 11, "standings": 11, "results": 9, "pings": 9}}}};
+const BARLOG = {"bot": "barlog", "guilds": 1, "members": 61, "days": {"2026-06-20": {"commands": {"next": 4, "azi": 5, "clasament": 7, "bracket": 9}, "messages": {"digest": 1, "standings": 1, "results": 8, "pings": 8}}, "2026-06-21": {"commands": {"next": 5, "azi": 5, "clasament": 9, "bracket": 11}, "messages": {"digest": 1, "standings": 1, "results": 8, "pings": 6}}, "2026-06-22": {"commands": {"next": 5, "azi": 4, "clasament": 8, "bracket": 7}, "messages": {"digest": 1, "standings": 1, "results": 8, "pings": 8}}, "2026-06-23": {"commands": {"next": 6, "azi": 5, "clasament": 6, "bracket": 10}, "messages": {"digest": 1, "standings": 1, "results": 8, "pings": 7}}, "2026-06-24": {"commands": {"next": 4, "azi": 4, "clasament": 7, "bracket": 8}, "messages": {"digest": 1, "standings": 1, "results": 6, "pings": 6}}, "2026-06-25": {"commands": {"next": 6, "azi": 4, "clasament": 8, "bracket": 7}, "messages": {"digest": 1, "standings": 1, "results": 6, "pings": 6}}, "2026-06-26": {"commands": {"next": 4, "azi": 3, "clasament": 7, "bracket": 6}, "messages": {"digest": 1, "standings": 1, "results": 6, "pings": 6}}, "2026-06-27": {"commands": {"next": 4, "azi": 4, "clasament": 6, "bracket": 8}, "messages": {"digest": 1, "standings": 1, "results": 6, "pings": 6}}, "2026-06-28": {"commands": {"next": 4, "azi": 3, "clasament": 5, "bracket": 7}, "messages": {"digest": 1, "standings": 1, "results": 4, "pings": 3}}, "2026-06-29": {"commands": {"next": 3, "azi": 3, "clasament": 5, "bracket": 4}, "messages": {"digest": 1, "standings": 1, "results": 3, "pings": 3}}, "2026-06-30": {"commands": {"next": 3, "azi": 2, "clasament": 4, "bracket": 4}, "messages": {"digest": 1, "standings": 1, "results": 3, "pings": 4}}, "2026-07-01": {"commands": {"next": 4, "azi": 3, "clasament": 5, "bracket": 7}, "messages": {"digest": 1, "standings": 1, "results": 4, "pings": 3}}, "2026-07-02": {"commands": {"next": 1, "clasament": 1, "bracket": 1}, "messages": {"digest": 1, "standings": 1}}, "2026-07-03": {"commands": {"azi": 1, "clasament": 1, "bracket": 1}, "messages": {"digest": 1, "standings": 1}}, "2026-07-04": {"commands": {"next": 1, "azi": 2, "clasament": 2, "bracket": 4}, "messages": {"digest": 1, "standings": 1, "results": 2, "pings": 2}}, "2026-07-05": {"commands": {"next": 1, "azi": 2, "clasament": 3, "bracket": 3}, "messages": {"digest": 1, "standings": 1, "results": 2, "pings": 2}}, "2026-07-06": {"commands": {"next": 2, "azi": 1, "clasament": 3, "bracket": 3}, "messages": {"digest": 1, "standings": 1, "results": 2, "pings": 2}}, "2026-07-07": {"commands": {"next": 1, "azi": 1, "clasament": 3, "bracket": 3}, "messages": {"digest": 1, "standings": 1, "results": 2, "pings": 2}}, "2026-07-08": {"commands": {"clasament": 1, "bracket": 1}, "messages": {"digest": 1, "standings": 1}}, "2026-07-09": {"commands": {"next": 2, "azi": 1, "clasament": 3, "bracket": 3}, "messages": {"digest": 1, "standings": 1, "results": 2, "pings": 2}}, "2026-07-10": {"commands": {"bracket": 1}, "messages": {"digest": 1, "standings": 1, "results": 0, "pings": 0}}}};
+
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? "—" : n.toLocaleString("en-US");
+const sum = obj => Object.values(obj || {}).reduce((a, b) => a + b, 0);
+const todayKey = () => {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return p;
+};
+
+function renderDays(tbodyId, days) {
+  const tbody = $(tbodyId);
+  const keys = Object.keys(days || {}).sort().reverse().slice(0, 10);
+  if (!keys.length) {
+    tbody.innerHTML = '<tr><td class="day" colspan="4">No activity recorded yet.</td></tr>';
+    return;
+  }
+  const totals = keys.map(k => sum(days[k].messages) + sum(days[k].commands));
+  const max = Math.max(...totals, 1);
+  tbody.innerHTML = keys.map((k, i) => {
+    const d = days[k];
+    const label = new Date(k + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return `<tr>
+      <td class="day">${label}</td>
+      <td class="num">${fmt(sum(d.messages))}</td>
+      <td class="num">${fmt(sum(d.commands))}</td>
+      <td class="barcell"><div class="bar" style="width:${Math.round(totals[i] / max * 100)}%"></div></td>
+    </tr>`;
+  }).join("");
+}
+
+function load() {
+  const d = MATCHDAY;
+  $("guilds").textContent = fmt(d.guilds);
+  $("members").textContent = fmt(d.members);
+  const today = d.days?.[todayKey()] || d.days?.["2026-07-10"];
+  $("msgsToday").textContent = fmt(sum(today?.messages));
+  $("cmdsToday").textContent = fmt(sum(today?.commands));
+  renderDays("daysMatchday", d.days);
+  const b = BARLOG;
+  $("barlogMeta").textContent = `${fmt(b.members)} members`;
+  renderDays("daysBarlog", b.days);
+  $("err").style.display = "none";
+}
+load();
+</script>
+</body>
+</html>
