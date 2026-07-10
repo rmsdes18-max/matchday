@@ -999,11 +999,15 @@ Event: ✅ · Voice channel: ✅</div>
       els.forEach(function (e) { e.classList.add('in'); });
       return;
     }
+    // threshold:0 + small negative rootMargin: tall stacked containers on mobile can
+    // never reach a fractional threshold (25% of a 4000px grid > viewport), which left
+    // whole sections permanently invisible. Any-pixel visibility keeps the reveal feel
+    // and guarantees it fires regardless of container height.
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
-    }, { threshold: 0.25 });
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
     els.forEach(function (e) { io.observe(e); });
   })();
 
