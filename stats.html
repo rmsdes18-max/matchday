@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchday — Live stats</title>
+<meta name="description" content="Live usage statistics for the Matchday Discord bot — servers, members, daily posts and commands.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+  :root{
+    --bg:#0b0c0e; --panel:#131518; --card:#17191d; --row:#1d2025;
+    --gold:#D4AF37; --gold-soft:rgba(212,175,55,.14);
+    --text:#e8eaed; --muted:#8b909a; --faint:#5c6068;
+    --teal:#5DCAA5; --coral:#e8806b; --blue:#6b9fe8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:400 16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+  a{color:var(--gold);text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  header{border-bottom:1px solid rgba(255,255,255,.06);padding:18px 0}
+  header .wrap{display:flex;align-items:center;justify-content:space-between}
+  .brand{font-weight:800;letter-spacing:.5px;font-size:18px}
+  .brand .gold{color:var(--gold)}
+  .backlink{color:var(--muted);font-size:14px}
+  .backlink:hover{color:var(--gold)}
+
+  .hero{padding:40px 0 10px}
+  .eyebrow{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase}
+  h1{font-size:clamp(26px,4.5vw,38px);font-weight:800;margin:6px 0 4px}
+  .sub{color:var(--muted);font-size:15px}
+  .sub .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:6px;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:26px 0}
+  .stat{background:var(--card);border:1px solid rgba(255,255,255,.05);border-top:3px solid var(--gold);border-radius:14px;padding:20px 22px}
+  .stat .n{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-1px}
+  .stat .l{color:var(--muted);font-size:13px;margin-top:2px}
+  .stat.today{border-top-color:var(--teal)}
+  .stat.today .n{color:var(--teal)}
+
+  section{margin:34px 0}
+  h2{font-size:18px;font-weight:700;margin-bottom:4px}
+  .note{color:var(--faint);font-size:13px;margin-bottom:14px}
+
+  table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:10px 14px;font-size:14px}
+  thead th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,.07)}
+  tbody tr:nth-child(odd){background:rgba(255,255,255,.02)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:3px;background:var(--gold);min-width:2px;opacity:.85}
+  .barcell{width:34%}
+  .day{white-space:nowrap;color:var(--muted)}
+
+  .split{display:grid;grid-template-columns:1fr;gap:26px}
+  @media(min-width:760px){.split{grid-template-columns:1fr 1fr}}
+  .bot-tag{display:inline-block;background:var(--gold-soft);color:var(--gold);border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:2px}
+  .err{background:#3a1f1f;border:1px solid #5c2e2e;color:#e8a9a9;border-radius:10px;padding:12px 16px;font-size:14px;margin:10px 0;display:none}
+
+  footer{border-top:1px solid rgba(255,255,255,.06);margin-top:44px;padding:20px 0;color:var(--faint);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">MATCH<span class="gold">DAY</span> <span style="color:var(--muted);font-weight:400">· stats</span></div>
+    <a class="backlink" href="./">← matchday-wc26.info</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Live stats</div>
+    <h1>The World Cup, in numbers</h1>
+    <p class="sub"><span class="dot"></span>Live from the bots · refreshes every 60s · counting since 10 Jul 2026</p>
+  </div>
+
+  <div class="err" id="err">Couldn't reach the stats API. Trying again shortly…</div>
+
+  <!-- MATCHDAY (public bot) -->
+  <div class="grid" id="cards">
+    <div class="stat"><div class="n" id="guilds">—</div><div class="l">servers running Matchday</div></div>
+    <div class="stat"><div class="n" id="members">—</div><div class="l">members across those servers</div></div>
+    <div class="stat today"><div class="n" id="msgsToday">—</div><div class="l">posts sent today</div></div>
+    <div class="stat today"><div class="n" id="cmdsToday">—</div><div class="l">commands run today</div></div>
+  </div>
+
+  <div class="split">
+    <section>
+      <h2>Daily activity <span class="bot-tag">Matchday</span></h2>
+      <p class="note">Automatic posts (schedule, results, standings, kickoff pings) + slash commands, per day.</p>
+      <table>
+        <thead><tr><th>Day</th><th class="num">Posts</th><th class="num">Commands</th><th class="barcell"></th></tr></thead>
+        <tbody id="daysMatchday"><tr><td class="day" colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Daily activity <span class="bot-tag" style="background:rgba(93,202,165,.12);color:var(--teal)">Barlog (RO)</span></h2>
+      <p class="note">The original Romanian bot, running on the Barlog server (<span id="barlogMeta">…</span>).</p>
+      <table>
+        <thead><tr><th>Day</th><th class="num">Posts</th><th class="num">Commands</th><th class="barcell"></th></tr></thead>
+        <tbody id="daysBarlog"><tr><td class="day" colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Matchday — World Cup 2026 Discord bot</span>
+    <span>Data updates live · <a href="https://top.gg/bot/1516160410083004436">top.gg</a></span>
+  </div>
+</footer>
+
+<script>
+// API endpoints. Production goes through api.matchday-wc26.info (HTTPS via Dokploy/Traefik);
+// when the page itself is opened over plain http (local preview), talk to the bots' raw
+// sslip.io hosts directly — same-protocol, so no mixed-content block either way.
+const HTTPS_API = {
+  matchday: "https://api.matchday-wc26.info/stats.json",
+  barlog:   "https://api.matchday-wc26.info/barlog/stats.json"
+};
+const HTTP_API = {
+  matchday: "http://world-cup-2026-matchday-li5qhs-d0be63-167-233-138-23.sslip.io/stats.json",
+  barlog:   "http://world-cup-2026-bot-eeqmna-cca408-167-233-138-23.sslip.io/stats.json"
+};
+const API = location.protocol === "http:" ? HTTP_API : HTTPS_API;
+
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? "—" : n.toLocaleString("en-US");
+const sum = obj => Object.values(obj || {}).reduce((a, b) => a + b, 0);
+const todayKey = () => {
+  // The bots count days in Europe/Bucharest.
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return p; // en-CA gives YYYY-MM-DD
+};
+
+function renderDays(tbodyId, days) {
+  const tbody = $(tbodyId);
+  const keys = Object.keys(days || {}).sort().reverse().slice(0, 10);
+  if (!keys.length) {
+    tbody.innerHTML = '<tr><td class="day" colspan="4">No activity recorded yet — counters started today.</td></tr>';
+    return;
+  }
+  const totals = keys.map(k => sum(days[k].messages) + sum(days[k].commands));
+  const max = Math.max(...totals, 1);
+  tbody.innerHTML = keys.map((k, i) => {
+    const d = days[k];
+    const label = new Date(k + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return `<tr>
+      <td class="day">${label}</td>
+      <td class="num">${fmt(sum(d.messages))}</td>
+      <td class="num">${fmt(sum(d.commands))}</td>
+      <td class="barcell"><div class="bar" style="width:${Math.round(totals[i] / max * 100)}%"></div></td>
+    </tr>`;
+  }).join("");
+}
+
+async function load() {
+  let anyOk = false;
+  try {
+    const r = await fetch(API.matchday, { cache: "no-store" });
+    const d = await r.json();
+    $("guilds").textContent = fmt(d.guilds);
+    $("members").textContent = fmt(d.members);
+    const today = d.days?.[todayKey()];
+    $("msgsToday").textContent = fmt(sum(today?.messages));
+    $("cmdsToday").textContent = fmt(sum(today?.commands));
+    renderDays("daysMatchday", d.days);
+    anyOk = true;
+  } catch (e) { console.warn("matchday stats failed:", e); }
+
+  try {
+    const r = await fetch(API.barlog, { cache: "no-store" });
+    const d = await r.json();
+    $("barlogMeta").textContent = `${fmt(d.members)} members`;
+    renderDays("daysBarlog", d.days);
+    anyOk = true;
+  } catch (e) { console.warn("barlog stats failed:", e); }
+
+  $("err").style.display = anyOk ? "none" : "block";
+}
+
+load();
+setInterval(load, 60_000);
+</script>
+</body>
+</html>
